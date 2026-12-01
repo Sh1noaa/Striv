@@ -191,7 +191,7 @@ class AnalyticsEngine {
     const titles = [
       (100, 'Sepuh PTN & Kedinasan'),
       (90, 'Grandmaster Seleksi'),
-      (80, 'Panglima Strive'),
+      (80, 'Panglima Striv'),
       (70, 'Legenda Samapta & Literasi'),
       (60, 'Jenderal Penalaran'),
       (50, 'Komandan SKD & Kuantitatif'),
@@ -364,8 +364,8 @@ class AnalyticsEngine {
   }
 
   static Map<String, double> targets(UserProfile? p) {
-    final utbk = (p?.ptn1?.targetScore ?? 680).toDouble();
-    final tka = (p?.tkaTarget ?? utbk.round()).toDouble();
+    final utbk = (p?.ptn1?.targetScore ?? 680).clamp(200, 1000).toDouble();
+    final tka = (p?.tkaTarget ?? math.min(800, utbk.round())).clamp(200, 800).toDouble();
     final skd = (p?.kedinasan?.skdTarget ?? 420).toDouble();
     final sam = math.max(65, p?.kedinasan?.samaptaMin ?? 65).toDouble();
     return {'utbk': utbk, 'tka': tka, 'skd': skd, 'psikotes': 70, 'samapta': sam};

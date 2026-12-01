@@ -48,7 +48,7 @@ class _StriveAppState extends State<StriveApp> {
   bool _splashVisible = true;
   bool _splashAnimDone = false;
   int _splashNonce = 0;
-  String _splashLabel = 'Menyiapkan Strive...';
+  String _splashLabel = 'Menyiapkan Striv...';
   Duration _splashDuration = const Duration(milliseconds: 950);
 
   String? _toastText;
@@ -104,7 +104,7 @@ class _StriveAppState extends State<StriveApp> {
       } else if (_lastAccountId != null && curAccId == null) {
         transitionLabel = 'Keluar dari akun...';
       } else if (!_lastHasProfile && curHasProfile) {
-        transitionLabel = 'Membuka Strive 2027...';
+        transitionLabel = 'Membuka Striv 2027...';
       }
 
       _lastAccountId = curAccId;
@@ -160,7 +160,7 @@ class _StriveAppState extends State<StriveApp> {
           }
 
           return MaterialApp(
-            title: 'Strive 2027',
+            title: 'Striv 2027',
             debugShowCheckedModeBanner: false,
             theme: StriveTheme.build(palette),
             home: Stack(
@@ -301,18 +301,18 @@ class StriveMainShell extends StatefulWidget {
 class _StriveMainShellState extends State<StriveMainShell>
     with SingleTickerProviderStateMixin {
   int _activeTab = 0;
+  int _tabDirection = 1;
   String? _logSubTab;
   DateTime? _lastBackPressAt;
   late final AnimationController _tabAnimCtrl;
   late final Animation<double> _tabFade;
-  late final Animation<Offset> _tabSlide;
 
   @override
   void initState() {
     super.initState();
     _tabAnimCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 240),
       value: 1.0,
     );
     final curved = CurvedAnimation(
@@ -320,10 +320,6 @@ class _StriveMainShellState extends State<StriveMainShell>
       curve: Curves.easeOutCubic,
     );
     _tabFade = Tween<double>(begin: 0.0, end: 1.0).animate(curved);
-    _tabSlide = Tween<Offset>(
-      begin: const Offset(0, 0.018),
-      end: Offset.zero,
-    ).animate(curved);
   }
 
   @override
@@ -336,6 +332,9 @@ class _StriveMainShellState extends State<StriveMainShell>
     final next = index.clamp(0, kStriveNavTabs.length - 1);
     final changed = next != _activeTab;
     setState(() {
+      if (changed) {
+        _tabDirection = next >= _activeTab ? 1 : -1;
+      }
       _activeTab = next;
       if (logSubTab != null) {
         _logSubTab = logSubTab;
@@ -388,6 +387,7 @@ class _StriveMainShellState extends State<StriveMainShell>
         ),
         child: Scaffold(
           backgroundColor: StriveColors.bg,
+          extendBody: true,
           body: Column(
             children: [
               TopHud(
@@ -398,23 +398,31 @@ class _StriveMainShellState extends State<StriveMainShell>
               Expanded(
                 child: ColoredBox(
                   color: StriveColors.bg,
-                  child: FadeTransition(
-                    opacity: _tabFade,
-                    child: SlideTransition(
-                      position: _tabSlide,
-                      child: IndexedStack(
-                        index: _activeTab,
-                        children: List.generate(tabs.length, (i) {
-                          final active = i == _activeTab;
-                          return TickerMode(
-                            enabled: active,
-                            child: ColoredBox(
-                              color: StriveColors.bg,
-                              child: tabs[i],
-                            ),
-                          );
-                        }),
-                      ),
+                  child: AnimatedBuilder(
+                    animation: _tabAnimCtrl,
+                    builder: (context, child) {
+                      final t = Curves.easeOutCubic.transform(_tabAnimCtrl.value);
+                      final dx = (1.0 - t) * 14.0 * _tabDirection;
+                      return FadeTransition(
+                        opacity: _tabFade,
+                        child: Transform.translate(
+                          offset: Offset(dx, 0),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: IndexedStack(
+                      index: _activeTab,
+                      children: List.generate(tabs.length, (i) {
+                        final active = i == _activeTab;
+                        return TickerMode(
+                          enabled: active,
+                          child: ColoredBox(
+                            color: StriveColors.bg,
+                            child: tabs[i],
+                          ),
+                        );
+                      }),
                     ),
                   ),
                 ),

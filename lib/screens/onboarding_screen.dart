@@ -96,7 +96,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     targetScore: 745,
   );
   PtnTarget? _ptn2;
-  int _tkaTarget = 680;
+  int _tkaTarget = 620;
   KedinasanTarget? _kedinasan = const KedinasanTarget(
     id: 'stis',
     name: 'Polstat STIS',
@@ -129,7 +129,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _tkaCustom = List<String>.from(draft?.tkaCustom ?? const []);
     if (draft?.ptn1 != null) _ptn1 = draft!.ptn1;
     _ptn2 = draft?.ptn2;
-    _tkaTarget = draft?.tkaTarget ?? _ptn1?.targetScore ?? 680;
+    _tkaTarget = (draft?.tkaTarget ?? math.min(800, _ptn1?.targetScore ?? 620)).clamp(200, 800);
     if (draft?.kedinasan != null) _kedinasan = draft!.kedinasan;
     if (draft?.examDates != null && draft!.examDates.isNotEmpty) {
       _examDates = Map<String, String>.from(draft.examDates);
@@ -292,7 +292,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     final capsuleText = _capsuleCtrl.text.trim().isNotEmpty
         ? _capsuleCtrl.text.trim()
-        : '$cleanName, ingat semua usaha yang kamu bangun dari hari pertama di Strive. Terus melangkah sampai lolos di 2027.';
+        : '$cleanName, ingat semua usaha yang kamu bangun dari hari pertama di Striv. Terus melangkah sampai lolos di 2027.';
 
     final newProfile = UserProfile(
       name: cleanName,
@@ -304,7 +304,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       tkaCustom: _tkaCustom,
       ptn1: finalPtn1,
       ptn2: _needsPtn ? _ptn2 : null,
-      tkaTarget: _needsTka ? _tkaTarget : (finalPtn1?.targetScore ?? 680),
+      tkaTarget: _needsTka
+          ? _tkaTarget.clamp(200, 800)
+          : (finalPtn1?.targetScore ?? 620).clamp(200, 800),
       kedinasan: finalKed,
       examDates: _examDates,
       timeCapsule: TimeCapsule(
@@ -842,7 +844,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10),
             child: Text(
-              'Strive menemanimu membangun ritme belajar PTN dan Kedinasan 2027 dengan tenang, terarah, dan konsisten.',
+              'Striv menemanimu membangun ritme belajar PTN dan Kedinasan 2027 dengan tenang, terarah, dan konsisten.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
@@ -1690,7 +1692,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
-                          'Target skor TKA',
+                          'Target skor TKA (200-800)',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -1705,9 +1707,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ],
                     ),
                     Slider(
-                      value: _tkaTarget.clamp(400, 1000).toDouble(),
-                      min: 400,
-                      max: 1000,
+                      value: _tkaTarget.clamp(200, 800).toDouble(),
+                      min: 200,
+                      max: 800,
                       divisions: 60,
                       activeColor: palette.brand500,
                       onChanged: (v) => setState(() => _tkaTarget = v.round()),

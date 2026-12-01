@@ -67,7 +67,10 @@ class _SyllabusTabState extends State<SyllabusTab> {
     final safeTrack = tracks.contains(_filterTrack) ? _filterTrack : (tracks.isNotEmpty ? tracks.first : 'utbk');
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 108),
       children: [
         const Text(
           'Materi',

@@ -222,12 +222,22 @@ class _SplashLoaderState extends State<SplashLoader> with SingleTickerProviderSt
                                 ),
                                 child: Row(
                                   children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.asset(
+                                        'assets/logo_striv.png',
+                                        width: 34,
+                                        height: 34,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
                                     const Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'Strive 2027',
+                                            'Striv 2027',
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
@@ -238,7 +248,7 @@ class _SplashLoaderState extends State<SplashLoader> with SingleTickerProviderSt
                                           Text(
                                             'PTN & Kedinasan',
                                             style: TextStyle(
-                                              fontSize: 14,
+                                              fontSize: 13.5,
                                               fontWeight: FontWeight.w800,
                                               color: StriveColors.ink,
                                             ),
@@ -299,7 +309,7 @@ class _SplashLoaderState extends State<SplashLoader> with SingleTickerProviderSt
                       Column(
                         children: [
                           const Text(
-                            'Strive',
+                            'Striv',
                             style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w800,

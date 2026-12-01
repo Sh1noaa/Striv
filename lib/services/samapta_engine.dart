@@ -416,7 +416,7 @@ class SamaptaEngine {
       SamaptaPlanDay('Rab', 'Core & Mobilitas', '${pick('situp', 'Sit-up 3 x 1 menit')} + stretching 10 menit'),
       SamaptaPlanDay('Kam', 'Interval Lari', weakLari != null ? (weakLari.drills.length > 1 ? weakLari.drills[1] : weakLari.drills[0]) : 'Interval 400 m x 6'),
       SamaptaPlanDay('Jum', 'Kelincahan & Renang', '${pick('shuttle', 'Shuttle Run 3x full-speed')} + ${pick('renang', 'Renang teknik 15 menit')}'),
-      const SamaptaPlanDay('Sab', 'Simulasi Samapta', 'Simulasi Samapta A dan B lalu catat di Strive'),
+      const SamaptaPlanDay('Sab', 'Simulasi Samapta', 'Simulasi Samapta A dan B lalu catat di Striv'),
       const SamaptaPlanDay('Min', 'Recovery', 'Istirahat aktif: jalan santai 20 menit dan tidur 8 jam'),
     ];
 

@@ -10,6 +10,7 @@ import '../services/strive_store.dart';
 import '../theme/strive_theme.dart';
 import '../widgets/strive_illustrations.dart';
 import '../widgets/strive_mascot.dart';
+import '../widgets/strive_motion.dart';
 import '../widgets/strive_primitives.dart';
 
 class LogTab extends StatefulWidget {
@@ -117,7 +118,10 @@ class _LogTabState extends State<LogTab> {
     final activeSub = items.any((e) => e.$1 == _sub) ? _sub : items.first.$1;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 108),
       children: [
         const Text(
           'Catat',
@@ -245,8 +249,9 @@ class _LogTabState extends State<LogTab> {
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text(
-                            '$latestTotal',
+                          StriveRollingNumber(
+                            value: latestTotal,
+                            decimals: 1,
                             style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: StriveColors.ink, height: 1.0),
                           ),
                           if (latestDelta != null) ...[
@@ -442,9 +447,15 @@ class _LogTabState extends State<LogTab> {
         builder: (ctx, setSheetState) {
           final subs = StriveDatasets.subtestsFor(mode, widget.store.profile);
           final parsed = <String, double>{};
+          var hasOutOfRange = false;
           for (final s in subs) {
             final v = double.tryParse(ctrlFor(s.id).text.trim());
-            if (v != null) parsed[s.id] = v.clamp(0, 1000).toDouble();
+            if (v != null) {
+              if (v < s.min || v > s.max) {
+                hasOutOfRange = true;
+              }
+              parsed[s.id] = v.clamp(s.min, s.max).toDouble();
+            }
           }
           final liveAvg = parsed.isEmpty
               ? null
@@ -507,21 +518,30 @@ class _LogTabState extends State<LogTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Skor Subtes',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: StriveColors.ink),
+                  Text(
+                    mode == 'tka' ? 'Skor TKA (200 - 800)' : 'Skor Subtes UTBK (maks. 1000)',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: StriveColors.ink),
                   ),
                   if (liveAvg != null)
                     StriveStatusPill(label: 'Rata-rata $liveAvg', tone: 'brand', palette: palette),
                 ],
               ),
+              if (hasOutOfRange) ...[
+                const SizedBox(height: 6),
+                Text(
+                  mode == 'tka'
+                      ? 'Skor TKA berada pada rentang 200 - 800 dan otomatis disesuaikan.'
+                      : 'Maksimal skor UTBK per subtes adalah 1000.',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: StriveColors.orangeInk),
+                ),
+              ],
               const SizedBox(height: 10),
               ..._buildTwoColGrid(
                 subs.map((s) {
                   return StriveInputField(
                     palette: palette,
                     label: s.short,
-                    placeholder: '0 - 1000',
+                    placeholder: '${s.min} - ${s.max}',
                     controller: ctrlFor(s.id),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: (_) => setSheetState(() {}),

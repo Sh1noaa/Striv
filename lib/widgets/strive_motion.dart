@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/strive_theme.dart';
 
 /// Smooth staggered fade + slide entrance animation so screens feel fluid, never stiff.
@@ -124,12 +125,14 @@ class StriveBouncyTap extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final double scaleDown;
+  final bool haptic;
 
   const StriveBouncyTap({
     super.key,
     required this.child,
     this.onTap,
     this.scaleDown = 0.96,
+    this.haptic = true,
   });
 
   @override
@@ -148,6 +151,9 @@ class _StriveBouncyTapState extends State<StriveBouncyTap> {
       onTapUp: enabled
           ? (_) {
               setState(() => _down = false);
+              if (widget.haptic) {
+                HapticFeedback.selectionClick();
+              }
               widget.onTap?.call();
             }
           : null,
@@ -158,6 +164,49 @@ class _StriveBouncyTapState extends State<StriveBouncyTap> {
         curve: Curves.easeOutBack,
         child: widget.child,
       ),
+    );
+  }
+}
+
+/// Smoothly rolling numeric readout with tabular figures for KPIs & scores.
+class StriveRollingNumber extends StatelessWidget {
+  final double value;
+  final String prefix;
+  final String suffix;
+  final int decimals;
+  final TextStyle? style;
+  final Duration duration;
+
+  const StriveRollingNumber({
+    super.key,
+    required this.value,
+    this.prefix = '',
+    this.suffix = '',
+    this.decimals = 0,
+    this.style,
+    this.duration = const Duration(milliseconds: 580),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final baseStyle = style ?? DefaultTextStyle.of(context).style;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: value),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      builder: (context, val, _) {
+        final formatted = decimals <= 0
+            ? val.round().toString()
+            : val.toStringAsFixed(decimals);
+        return Text(
+          '$prefix$formatted$suffix',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: baseStyle.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        );
+      },
     );
   }
 }

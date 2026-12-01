@@ -22,7 +22,7 @@ class NotificationService {
   static const AndroidNotificationChannel _focusChannel =
       AndroidNotificationChannel(
     'strive_focus_channel',
-    'Sesi Fokus & Alarm Strive',
+    'Sesi Fokus & Alarm Striv',
     description: 'Notifikasi selesai sesi fokus dan pengingat istirahat.',
     importance: Importance.high,
   );
@@ -134,7 +134,7 @@ class NotificationService {
       await _plugin.zonedSchedule(
         id: _idFocusEnd,
         title: 'Sesi Fokus Selesai!',
-        body: 'Keren! Sesi $label telah rampung. Buka Strive untuk klaim EXP & koinmu.',
+        body: 'Keren! Sesi $label telah rampung. Buka Striv untuk klaim EXP & koinmu.',
         scheduledDate: target,
         notificationDetails: _details(isFocus: true),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

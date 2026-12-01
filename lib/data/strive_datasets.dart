@@ -8,6 +8,7 @@ class SubtestDef {
   final String name;
   final String short;
   final String group;
+  final int min;
   final int max;
   final int pg;
 
@@ -16,6 +17,7 @@ class SubtestDef {
     required this.name,
     required this.short,
     this.group = '',
+    this.min = 0,
     this.max = 1000,
     this.pg = 0,
   });
@@ -147,6 +149,9 @@ class HealthCheckItem {
 }
 
 class StriveDatasets {
+  static const int utbkMax = 1000;
+  static const int tkaMin = 200;
+  static const int tkaMax = 800;
   static const int skdMax = 550;
   static const int samaptaPass = 65;
   static const int samaptaSafe = 70;
@@ -168,27 +173,27 @@ class StriveDatasets {
   };
 
   static const List<SubtestDef> utbkSubtests = [
-    SubtestDef(id: 'PU', name: 'Penalaran Umum', short: 'PU', group: 'TPS'),
-    SubtestDef(id: 'PPU', name: 'Pengetahuan & Pemahaman Umum', short: 'PPU', group: 'TPS'),
-    SubtestDef(id: 'PBM', name: 'Pemahaman Bacaan & Menulis', short: 'PBM', group: 'TPS'),
-    SubtestDef(id: 'PK', name: 'Pengetahuan Kuantitatif', short: 'PK', group: 'TPS'),
-    SubtestDef(id: 'LBI', name: 'Literasi Bahasa Indonesia', short: 'LBI', group: 'Literasi'),
-    SubtestDef(id: 'LBE', name: 'Literasi Bahasa Inggris', short: 'LBE', group: 'Literasi'),
-    SubtestDef(id: 'PM', name: 'Penalaran Matematika', short: 'PM', group: 'Literasi'),
+    SubtestDef(id: 'PU', name: 'Penalaran Umum', short: 'PU', group: 'TPS', max: utbkMax),
+    SubtestDef(id: 'PPU', name: 'Pengetahuan & Pemahaman Umum', short: 'PPU', group: 'TPS', max: utbkMax),
+    SubtestDef(id: 'PBM', name: 'Pemahaman Bacaan & Menulis', short: 'PBM', group: 'TPS', max: utbkMax),
+    SubtestDef(id: 'PK', name: 'Pengetahuan Kuantitatif', short: 'PK', group: 'TPS', max: utbkMax),
+    SubtestDef(id: 'LBI', name: 'Literasi Bahasa Indonesia', short: 'LBI', group: 'Literasi', max: utbkMax),
+    SubtestDef(id: 'LBE', name: 'Literasi Bahasa Inggris', short: 'LBE', group: 'Literasi', max: utbkMax),
+    SubtestDef(id: 'PM', name: 'Penalaran Matematika', short: 'PM', group: 'Literasi', max: utbkMax),
   ];
 
   static const List<SubtestDef> tkaSaintek = [
-    SubtestDef(id: 'MTL', name: 'Matematika Lanjut', short: 'MTL'),
-    SubtestDef(id: 'FIS', name: 'Fisika', short: 'FIS'),
-    SubtestDef(id: 'KIM', name: 'Kimia', short: 'KIM'),
-    SubtestDef(id: 'BIO', name: 'Biologi', short: 'BIO'),
+    SubtestDef(id: 'MTL', name: 'Matematika Lanjut', short: 'MTL', min: tkaMin, max: tkaMax),
+    SubtestDef(id: 'FIS', name: 'Fisika', short: 'FIS', min: tkaMin, max: tkaMax),
+    SubtestDef(id: 'KIM', name: 'Kimia', short: 'KIM', min: tkaMin, max: tkaMax),
+    SubtestDef(id: 'BIO', name: 'Biologi', short: 'BIO', min: tkaMin, max: tkaMax),
   ];
 
   static const List<SubtestDef> tkaSoshum = [
-    SubtestDef(id: 'EKO', name: 'Ekonomi', short: 'EKO'),
-    SubtestDef(id: 'GEO', name: 'Geografi', short: 'GEO'),
-    SubtestDef(id: 'SOS', name: 'Sosiologi', short: 'SOS'),
-    SubtestDef(id: 'SEJ', name: 'Sejarah', short: 'SEJ'),
+    SubtestDef(id: 'EKO', name: 'Ekonomi', short: 'EKO', min: tkaMin, max: tkaMax),
+    SubtestDef(id: 'GEO', name: 'Geografi', short: 'GEO', min: tkaMin, max: tkaMax),
+    SubtestDef(id: 'SOS', name: 'Sosiologi', short: 'SOS', min: tkaMin, max: tkaMax),
+    SubtestDef(id: 'SEJ', name: 'Sejarah', short: 'SEJ', min: tkaMin, max: tkaMax),
   ];
 
   static const List<SubtestDef> skdSubtests = [
@@ -369,6 +374,8 @@ class StriveDatasets {
         id: 'C${i + 1}',
         name: n,
         short: n.length > 6 ? n.substring(0, 6).toUpperCase() : n.toUpperCase(),
+        min: tkaMin,
+        max: tkaMax,
       ));
     }
     return base;

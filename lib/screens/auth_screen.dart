@@ -191,14 +191,53 @@ class _AuthScreenState extends State<AuthScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 12),
-                                      Text(
-                                        'Strive',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 19,
-                                          fontWeight: FontWeight.w800,
-                                          color: palette.brand600,
-                                          letterSpacing: -0.2,
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.92),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: palette.brand100,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: palette.brand600
+                                                  .withValues(alpha: 0.08),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(7),
+                                              child: Image.asset(
+                                                'assets/logo_striv.png',
+                                                width: 24,
+                                                height: 24,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              'Striv',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                fontSize: 17,
+                                                fontWeight: FontWeight.w800,
+                                                color: palette.brand600,
+                                                letterSpacing: -0.2,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                       const SizedBox(height: 10),
@@ -219,7 +258,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                         child: Text(
                                           _isRegister
                                               ? 'Buat akun baru'
-                                              : 'Masuk ke Strive',
+                                              : 'Masuk ke Striv',
                                           key: ValueKey('title-$_tab'),
                                           textAlign: TextAlign.center,
                                           style: const TextStyle(

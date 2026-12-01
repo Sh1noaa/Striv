@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class StrivePalette {
@@ -54,12 +55,12 @@ class StriveColors {
   static const Color lime600 = Color(0xFF059669);
   static const Color limeInk = Color(0xFF065F46);
 
-  static const Color cobalt50 = Color(0xFFEFF6FF);
-  static const Color cobalt100 = Color(0xFFDBEAFE);
-  static const Color cobalt300 = Color(0xFF93C5FD);
-  static const Color cobalt500 = Color(0xFF3B82F6);
-  static const Color cobalt600 = Color(0xFF2563EB);
-  static const Color cobalt700 = Color(0xFF1D4ED8);
+  static const Color cobalt50 = Color(0xFFEEF0FF);
+  static const Color cobalt100 = Color(0xFFE0E3FF);
+  static const Color cobalt300 = Color(0xFF99A0FF);
+  static const Color cobalt500 = Color(0xFF3E38E8);
+  static const Color cobalt600 = Color(0xFF221AB2);
+  static const Color cobalt700 = Color(0xFF1A148F);
 
   static const Color gold = Color(0xFFF5B700);
   static const Color goldDark = Color(0xFFD19A00);
@@ -85,22 +86,41 @@ class StriveColors {
   static const Color iceBorder = Color(0xFFBDE6FF);
   static const Color iceInk = Color(0xFF126FA8);
 
-  // Calm Airy Neutral Hierarchy
+  // Calm Airy Neutral Hierarchy (crisp contrast & indigo-tinted elevation)
   static const Color ink = Color(0xFF0F172A);
-  static const Color inkMuted = Color(0xFF64748B);
-  static const Color inkLight = Color(0xFF94A3B8);
-  static const Color line = Color(0xFFEAF0F7);
-  static const Color well = Color(0xFFF1F5FA);
-  static const Color bg = Color(0xFFF7F9FC);
+  static const Color inkMuted = Color(0xFF5B677D);
+  static const Color inkLight = Color(0xFF7B889E);
+  static const Color line = Color(0xFFE6EAF5);
+  static const Color well = Color(0xFFF0F2FA);
+  static const Color bg = Color(0xFFF6F7FC);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color cardSoft = Color(0xFFF4F8FF);
+  static const Color cardSoft = Color(0xFFF3F5FF);
 
   static const List<StrivePalette> palettes = [
-    // Default: Dreamy Sky Companion Blue + Midnight Navy (exact reference theme)
+    // Default: Striv Royal Indigo (#221AB2) matching official Striv logo + Airy Lavender-Mist
     StrivePalette(
       id: 'strive',
-      name: 'Sky Companion',
+      name: 'Striv Royal',
       price: 0,
+      brand50: Color(0xFFEEF0FF),
+      brand100: Color(0xFFE0E3FF),
+      brand200: Color(0xFFC5CAFF),
+      brand300: Color(0xFF99A0FF),
+      brand400: Color(0xFF6B73FA),
+      brand500: Color(0xFF3E38E8),
+      brand600: Color(0xFF221AB2),
+      brand700: Color(0xFF1A148F),
+      brand800: Color(0xFF130E6B),
+      accent: Color(0xFF6B73FA),
+      ctaDark: Color(0xFF110E4B),
+      glowStart: Color(0xFFC8CCFF),
+      glowEnd: Color(0xFFF5F6FF),
+    ),
+    // Classic Sky Companion Blue
+    StrivePalette(
+      id: 'sky',
+      name: 'Sky Companion',
+      price: 100,
       brand50: Color(0xFFEBF3FF),
       brand100: Color(0xFFD8E8FF),
       brand200: Color(0xFFB3D1FF),
@@ -199,11 +219,15 @@ class StriveColors {
 }
 
 class StriveTheme {
+  static const String fontFamily = 'PlusJakartaSans';
+
   static ThemeData build(StrivePalette palette) {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: fontFamily,
       scaffoldBackgroundColor: StriveColors.bg,
+      splashFactory: InkSparkle.splashFactory,
       colorScheme: ColorScheme.fromSeed(
         seedColor: palette.brand500,
         primary: palette.brand500,
@@ -215,8 +239,15 @@ class StriveTheme {
 
     return base.copyWith(
       textTheme: base.textTheme.apply(
+        fontFamily: fontFamily,
         bodyColor: StriveColors.ink,
         displayColor: StriveColors.ink,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: StriveColors.bg,

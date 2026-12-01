@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/strive_datasets.dart';
 import '../modals/pauli_drill_modal.dart';
@@ -324,7 +325,10 @@ class _JourneyTabState extends State<JourneyTab> {
               : 'Siap fokus hari ini?\nYuk atur timernya!');
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 108),
       children: [
         // Section 1: Top Greeting Header
         StriveEntrance(
@@ -341,9 +345,9 @@ class _JourneyTabState extends State<JourneyTab> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 19,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: -0.35,
+                        letterSpacing: -0.4,
                         color: StriveColors.midnight,
                       ),
                     ),
@@ -367,22 +371,34 @@ class _JourneyTabState extends State<JourneyTab> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: StriveColors.line, width: 1),
+                  border: Border.all(color: palette.brand100, width: 1.1),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF1E3A8A).withValues(alpha: 0.06),
+                      color: palette.brand600.withValues(alpha: 0.08),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-                child: Text(
-                  'H-$daysLeft',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: palette.brand600,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.timer_outlined,
+                      size: 14,
+                      color: palette.brand600,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'H-$daysLeft',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: palette.brand600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -398,7 +414,7 @@ class _JourneyTabState extends State<JourneyTab> {
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: palette.brand500.withValues(alpha: 0.12),
+                  color: palette.brand600.withValues(alpha: 0.11),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -411,7 +427,7 @@ class _JourneyTabState extends State<JourneyTab> {
                 padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
                 child: Column(
                   children: [
-                    // Top bar inside sunlit stage: Companion name + edit tap, Level pill
+                    // Top bar inside sunlit stage: Companion name + edit tap, Rank & EXP% pill (no Lv duplication)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -423,7 +439,7 @@ class _JourneyTabState extends State<JourneyTab> {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    profile?.name ?? 'Strive',
+                                    profile?.name ?? 'Striv',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -439,7 +455,7 @@ class _JourneyTabState extends State<JourneyTab> {
                                   width: 22,
                                   height: 22,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.72),
+                                    color: Colors.white.withValues(alpha: 0.78),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
@@ -453,25 +469,49 @@ class _JourneyTabState extends State<JourneyTab> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.78),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.92),
-                              width: 1,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
                             ),
-                          ),
-                          child: Text(
-                            'Lv.${lvl.level}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: palette.brand700,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.84),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.96),
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    value: (lvl.pct / 100.0).clamp(0.06, 1.0),
+                                    strokeWidth: 2.4,
+                                    backgroundColor: palette.brand100,
+                                    color: palette.brand600,
+                                    strokeCap: StrokeCap.round,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    '${lvl.title} · ${lvl.pct}%',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: palette.brand700,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -541,7 +581,7 @@ class _JourneyTabState extends State<JourneyTab> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Two crisp white floating stat cards side-by-side
+                    // Two crisp white floating stat cards with animated progress rings
                     Row(
                       children: [
                         Expanded(
@@ -550,7 +590,8 @@ class _JourneyTabState extends State<JourneyTab> {
                             iconBg: StriveColors.emeraldSoft,
                             iconColor: StriveColors.emerald,
                             label: 'Target Harian',
-                            value: '$dailyPct%',
+                            numericValue: dailyPct.toDouble(),
+                            progress: dailyPct / 100.0,
                             sub: '$todayMinutes/$dailyGoal mnt',
                           ),
                         ),
@@ -561,11 +602,17 @@ class _JourneyTabState extends State<JourneyTab> {
                             iconBg: StriveColors.redSoft,
                             iconColor: const Color(0xFFF43F5E),
                             label: 'Konsistensi',
-                            value: '$consistencyPct%',
+                            numericValue: consistencyPct.toDouble(),
+                            progress: consistencyPct / 100.0,
                             sub: '${game.streak} hari',
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    _WeeklyStreakStrip(
+                      store: store,
+                      palette: palette,
                     ),
                   ],
                 ),
@@ -897,8 +944,10 @@ class _JourneyTabState extends State<JourneyTab> {
                                 )
                               else if (q.done)
                                 StriveBouncyTap(
-                                  onTap: () => widget.store
-                                      .claimQuest(q.id, q.exp, q.coins),
+                                  onTap: () {
+                                    HapticFeedback.mediumImpact();
+                                    widget.store.claimQuest(q.id, q.exp, q.coins);
+                                  },
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
@@ -1715,7 +1764,8 @@ class _StageStatCard extends StatelessWidget {
   final Color iconBg;
   final Color iconColor;
   final String label;
-  final String value;
+  final double numericValue;
+  final double progress;
   final String sub;
 
   const _StageStatCard({
@@ -1723,12 +1773,14 @@ class _StageStatCard extends StatelessWidget {
     required this.iconBg,
     required this.iconColor,
     required this.label,
-    required this.value,
+    required this.numericValue,
+    required this.progress,
     required this.sub,
   });
 
   @override
   Widget build(BuildContext context) {
+    final safePct = progress.clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
@@ -1737,7 +1789,7 @@ class _StageStatCard extends StatelessWidget {
         border: Border.all(color: Colors.white, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.06),
+            color: const Color(0xFF221AB2).withValues(alpha: 0.06),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -1745,14 +1797,39 @@ class _StageStatCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(11),
+          SizedBox(
+            width: 38,
+            height: 38,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: safePct),
+                  duration: const Duration(milliseconds: 620),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, val, _) => SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: CircularProgressIndicator(
+                      value: val,
+                      strokeWidth: 3.2,
+                      backgroundColor: iconBg.withValues(alpha: 0.8),
+                      color: iconColor,
+                      strokeCap: StrokeCap.round,
+                    ),
+                  ),
+                ),
+                Icon(icon, size: 16, color: iconColor),
+              ],
             ),
-            child: Icon(icon, size: 18, color: iconColor),
           ),
           const SizedBox(width: 9),
           Expanded(
@@ -1777,8 +1854,9 @@ class _StageStatCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text(
-                        value,
+                      StriveRollingNumber(
+                        value: numericValue,
+                        suffix: '%',
                         style: const TextStyle(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
@@ -1793,6 +1871,7 @@ class _StageStatCard extends StatelessWidget {
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
                           color: StriveColors.inkLight,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -1802,6 +1881,102 @@ class _StageStatCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _WeeklyStreakStrip extends StatelessWidget {
+  final StriveStore store;
+  final StrivePalette palette;
+
+  const _WeeklyStreakStrip({required this.store, required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final todayIso = DateHelper.formatIso(now);
+    final monday = now.subtract(Duration(days: now.weekday - 1));
+    const labels = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+
+    final activeDates = <String>{};
+    for (final l in store.logs) {
+      activeDates.add(l.date);
+    }
+    for (final d in store.game.freezeLog) {
+      activeDates.add(d);
+    }
+    if (store.game.streak > 0 && store.game.lastActiveDate != null) {
+      final last = store.game.lastActiveDate!;
+      for (var k = 0; k < math.min(7, store.game.streak); k++) {
+        activeDates.add(DateHelper.addDays(last, -k));
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white, width: 1.1),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: List.generate(7, (i) {
+          final dayDate = monday.add(Duration(days: i));
+          final iso = DateHelper.formatIso(dayDate);
+          final isToday = iso == todayIso;
+          final active = activeDates.contains(iso);
+          final isFuture = iso.compareTo(todayIso) > 0;
+
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                labels[i],
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                  color: isToday ? palette.brand600 : StriveColors.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 4),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: active
+                      ? palette.brand600
+                      : (isToday
+                          ? palette.brand50
+                          : (isFuture ? StriveColors.bg : palette.brand50.withValues(alpha: 0.65))),
+                  border: Border.all(
+                    color: active
+                        ? palette.brand600
+                        : (isToday ? palette.brand500 : StriveColors.line),
+                    width: isToday && !active ? 1.6 : 1,
+                  ),
+                ),
+                child: Center(
+                  child: active
+                      ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+                      : Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isToday
+                                ? palette.brand500
+                                : StriveColors.inkLight.withValues(alpha: 0.35),
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          );
+        }),
       ),
     );
   }

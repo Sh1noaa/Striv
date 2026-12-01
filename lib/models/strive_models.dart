@@ -173,7 +173,7 @@ class UserProfile {
     this.tkaCustom = const [],
     this.ptn1,
     this.ptn2,
-    this.tkaTarget = 680,
+    this.tkaTarget = 620,
     this.kedinasan,
     this.examDates = const {'utbk': '2027-04-21', 'kedinasan': '2027-07-12'},
     required this.timeCapsule,
@@ -245,7 +245,7 @@ class UserProfile {
         tkaCustom: ((j['tkaCustom'] as List?) ?? []).map((e) => e.toString()).toList(),
         ptn1: j['ptn1'] is Map<String, dynamic> ? PtnTarget.fromJson(j['ptn1']) : null,
         ptn2: j['ptn2'] is Map<String, dynamic> ? PtnTarget.fromJson(j['ptn2']) : null,
-        tkaTarget: (j['tkaTarget'] as num?)?.toInt() ?? 680,
+        tkaTarget: ((j['tkaTarget'] as num?)?.toInt() ?? 620).clamp(200, 800),
         kedinasan: j['kedinasan'] is Map<String, dynamic> ? KedinasanTarget.fromJson(j['kedinasan']) : null,
         examDates: (j['examDates'] is Map)
             ? Map<String, String>.from(j['examDates'])

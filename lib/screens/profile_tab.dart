@@ -37,10 +37,10 @@ class _ProfileTabState extends State<ProfileTab> {
             XFile.fromData(
               bytes,
               mimeType: 'application/json',
-              name: 'strive-backup-$stamp.json',
+              name: 'striv-backup-$stamp.json',
             ),
           ],
-          text: 'Backup Data Strive 2027 ($stamp)',
+          text: 'Backup Data Striv 2027 ($stamp)',
         ),
       );
     } catch (_) {
@@ -102,7 +102,10 @@ class _ProfileTabState extends State<ProfileTab> {
         : (profile?.school ?? 'Pejuang 2027');
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
       children: [
         // 1. Dreamy Sky-Blue Sunlit Mini Banner with Animated Dragon Mascot
         StriveEntrance(
@@ -801,6 +804,7 @@ class _ProfileTabState extends State<ProfileTab> {
     var eStats = profile.showAnalytics;
     var ePtn1 = profile.ptn1;
     var ePtn2 = profile.ptn2;
+    var eTkaTarget = profile.tkaTarget.clamp(200, 800);
     var eKed = profile.kedinasan;
     final ptn1ScoreCtrl = TextEditingController(text: '${ePtn1?.targetScore ?? 700}');
     final skdCtrl = TextEditingController(text: '${eKed?.skdTarget ?? 430}');
@@ -950,9 +954,38 @@ class _ProfileTabState extends State<ProfileTab> {
                         const SizedBox(height: 10),
                         StriveInputField(
                           palette: palette,
-                          label: 'Target Skor UTBK',
+                          label: 'Target Skor UTBK (maks. 1000/subtes)',
                           controller: ptn1ScoreCtrl,
                           keyboardType: TextInputType.number,
+                        ),
+                      ],
+                      if (eTracks.contains('tka')) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Target Skor TKA (200-800)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: StriveColors.inkMuted,
+                              ),
+                            ),
+                            StriveStatusPill(
+                              label: '$eTkaTarget',
+                              tone: 'brand',
+                              palette: palette,
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          value: eTkaTarget.clamp(200, 800).toDouble(),
+                          min: 200,
+                          max: 800,
+                          divisions: 60,
+                          activeColor: palette.brand500,
+                          onChanged: (v) => setSheetState(() => eTkaTarget = v.round()),
                         ),
                       ],
                       const SizedBox(height: 12),
@@ -1072,7 +1105,10 @@ class _ProfileTabState extends State<ProfileTab> {
                   final cleanName = nameCtrl.text.trim();
                   if (cleanName.isEmpty) return;
                   final finalPtn1 = hasPtn && ePtn1 != null
-                      ? ePtn1!.copyWith(targetScore: int.tryParse(ptn1ScoreCtrl.text) ?? ePtn1!.targetScore)
+                      ? ePtn1!.copyWith(
+                          targetScore: (int.tryParse(ptn1ScoreCtrl.text) ?? ePtn1!.targetScore)
+                              .clamp(400, 1000),
+                        )
                       : null;
                   final finalPtn2 = hasPtn ? ePtn2 : null;
                   final finalKed = hasKed && eKed != null
@@ -1088,6 +1124,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       gender: eGender,
                       tracks: eTracks,
                       showAnalytics: eStats,
+                      tkaTarget: eTkaTarget.clamp(200, 800),
                       ptn1: finalPtn1,
                       clearPtn1: finalPtn1 == null,
                       ptn2: finalPtn2,

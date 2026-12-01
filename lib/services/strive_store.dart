@@ -192,7 +192,7 @@ class StriveStore extends ChangeNotifier {
   Future<void> sendTestReminder() async {
     await NotificationService.instance.requestPermission();
     await NotificationService.instance.showInstant(
-      title: 'Pengingat Strive Aktif!',
+      title: 'Pengingat Striv Aktif!',
       body: 'Notifikasi anti-putus streak & alarm selesai sesi fokus sudah siap menemanimu.',
     );
     emitToast('Notifikasi uji coba dikirim.');
@@ -421,7 +421,7 @@ class StriveStore extends ChangeNotifier {
     game = game.copyWith(viewMode: defaultView);
     _persistAll();
     _syncNotifications();
-    emitToast('Target Strive 2027 tersimpan. Ayo mulai langkah pertamamu!');
+    emitToast('Target Striv 2027 tersimpan. Ayo mulai langkah pertamamu!');
     notifyListeners();
   }
 

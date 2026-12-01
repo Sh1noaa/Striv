@@ -57,8 +57,9 @@ class _TrajPoint {
 class _TrajResult {
   final List<_TrajPoint> points;
   final double target;
+  final double yMin;
   final double yMax;
-  const _TrajResult(this.points, this.target, this.yMax);
+  const _TrajResult(this.points, this.target, this.yMin, this.yMax);
 }
 
 class _QuadResult {
@@ -66,12 +67,14 @@ class _QuadResult {
   final double xMid;
   final double yMid;
   final double xMax;
+  final double yMin;
   final double yMax;
   const _QuadResult({
     required this.points,
     required this.xMid,
     required this.yMid,
     required this.xMax,
+    this.yMin = 0,
     required this.yMax,
   });
 }
@@ -141,12 +144,17 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     if (months.isNotEmpty && !months.contains(_month)) {
       _month = months.last;
     }
-    final hasPtn = widget.store.profile?.hasPtn ?? true;
+    final tracksList = widget.store.profile?.tracks ?? const ['utbk'];
+    final hasUtbk = tracksList.contains('utbk');
+    final hasTka = tracksList.contains('tka');
     final hasKed = widget.store.profile?.hasKedinasan ?? false;
-    if (_radarLens == 'utbk' && !hasPtn && hasKed) {
-      _radarLens = 'kedinasan';
-    } else if (_radarLens != 'utbk' && !hasKed && hasPtn) {
-      _radarLens = 'utbk';
+    final validLenses = <String>[
+      if (hasUtbk) 'utbk',
+      if (hasTka) 'tka',
+      if (hasKed) ...['kedinasan', 'samapta'],
+    ];
+    if (validLenses.isNotEmpty && !validLenses.contains(_radarLens)) {
+      _radarLens = validLenses.first;
     }
   }
 
@@ -202,7 +210,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
           short: s.short,
           score: val,
           target: target,
-          max: 1000,
+          max: s.max.toDouble(),
           pass: val != null && val >= target,
         );
       }).toList();
@@ -279,11 +287,13 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     final gender = profile?.gender ?? 'pria';
 
     var targetVal = targets['utbk']!;
+    var yMin = 0.0;
     var yMax = 1000.0;
 
     if (track == 'tka') {
-      targetVal = targets['tka']!;
-      yMax = 1000;
+      targetVal = targets['tka']!.clamp(200, 800);
+      yMin = 200;
+      yMax = 800;
     } else if (track == 'skd') {
       if (subFilter == 'ALL') {
         targetVal = targets['skd']!;
@@ -344,7 +354,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
       return _TrajPoint(m, DateHelper.monthLabel(m), val);
     }).toList();
 
-    return _TrajResult(pts, targetVal, yMax);
+    return _TrajResult(pts, targetVal, yMin, yMax);
   }
 
   _QuadResult _computeQuadrant(String track, String? monthFilter) {
@@ -374,7 +384,8 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     final avgH = AnalyticsEngine.round1(AnalyticsEngine.avg(raw.map((e) => e.hours))) ?? (xMax / 2);
     final xMid = avgH.clamp(1.0, math.max(1.5, xMax - 1.0));
     final targets = AnalyticsEngine.targets(store.profile);
-    final yMax = (track == 'utbk' || track == 'tka') ? 1000.0 : 100.0;
+    final yMin = track == 'tka' ? 200.0 : 0.0;
+    final yMax = track == 'tka' ? 800.0 : (track == 'utbk' ? 1000.0 : 100.0);
     final yMid = (track == 'utbk' || track == 'tka') ? targets[track]! : (track == 'skd' ? 68.0 : 70.0);
 
     final pts = raw.map((p) {
@@ -404,6 +415,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
       xMid: xMid.toDouble(),
       yMid: yMid.toDouble(),
       xMax: xMax.toDouble(),
+      yMin: yMin.toDouble(),
       yMax: yMax.toDouble(),
     );
   }
@@ -419,6 +431,15 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
       return StriveDatasets.utbkSubtests.map((s) {
         final sc = (AnalyticsEngine.avg(list.map((t) => t.scores[s.id])) ?? 0.0).roundToDouble();
         return _RadarAxis(s.short, sc.clamp(0, 1000), target.clamp(0, 1000), 1000);
+      }).toList();
+    }
+
+    if (lens == 'tka') {
+      final list = store.tryouts.where((t) => t.track == 'tka').toList();
+      final target = targets['tka']!.clamp(200, 800);
+      return StriveDatasets.tkaSubtestsFor(store.profile).map((s) {
+        final sc = (AnalyticsEngine.avg(list.map((t) => t.scores[s.id])) ?? 0.0).roundToDouble();
+        return _RadarAxis(s.short, sc.clamp(0, 800), target.clamp(200, 800).toDouble(), 800);
       }).toList();
     }
 
@@ -467,7 +488,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
 
     if (profile?.showAnalytics == false) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 108),
         children: [
           const Text(
             'Grafik',
@@ -501,10 +522,13 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     final quad = _computeQuadrant(safeTrack, activeMonthFilter);
     final radarAxes = _computeRadar(_radarLens);
 
-    final hasPtn = profile?.hasPtn ?? true;
+    final tracksList = profile?.tracks ?? const ['utbk'];
+    final hasUtbk = tracksList.contains('utbk');
+    final hasTka = tracksList.contains('tka');
     final hasKed = profile?.hasKedinasan ?? false;
     final radarLensItems = <(String, String)>[
-      if (hasPtn) ('utbk', 'UTBK'),
+      if (hasUtbk) ('utbk', 'UTBK'),
+      if (hasTka) ('tka', 'TKA'),
       if (hasKed) ...[
         ('kedinasan', 'SKD & Psiko'),
         ('samapta', 'Samapta'),
@@ -512,7 +536,10 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 108),
       children: [
         // Header + Minimal Month Stepper + Semua toggle
         Row(
@@ -823,7 +850,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                 LineChartData(
                   minX: traj.points.length <= 1 ? -0.5 : 0,
                   maxX: traj.points.length <= 1 ? 0.5 : (traj.points.length - 1).toDouble(),
-                  minY: 0,
+                  minY: traj.yMin,
                   maxY: traj.yMax,
                   gridData: FlGridData(
                     show: true,
@@ -983,7 +1010,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                     child: CustomPaint(
                       painter: _QuadrantBackdropPainter(
                         xMidRatio: (quad.xMid / quad.xMax).clamp(0.05, 0.95),
-                        yMidRatio: (quad.yMid / quad.yMax).clamp(0.05, 0.95),
+                        yMidRatio: ((quad.yMid - quad.yMin) / math.max(1.0, quad.yMax - quad.yMin)).clamp(0.05, 0.95),
                       ),
                     ),
                   ),
@@ -991,7 +1018,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                     ScatterChartData(
                       minX: 0,
                       maxX: quad.xMax,
-                      minY: 0,
+                      minY: quad.yMin,
                       maxY: quad.yMax,
                       gridData: FlGridData(
                         show: true,

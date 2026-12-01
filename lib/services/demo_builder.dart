@@ -64,7 +64,7 @@ class DemoBuilder {
         majorName: 'Sistem Informasi',
         targetScore: 725,
       ),
-      tkaTarget: 700,
+      tkaTarget: 640,
       kedinasan: const KedinasanTarget(id: 'stis', name: 'Polstat STIS', skdTarget: 445, samaptaMin: 65),
       timeCapsule: TimeCapsule(
         message: 'Raka di tahun 2027, ingat setiap pagi lari 12 menit dan malam ngerjain soal PK sampai tuntas. Apapun hasilnya, kamu sudah berjuang habis-habisan. Gas sampai seragam dan almamater itu jadi milikmu.',

@@ -726,7 +726,7 @@ class _SessionModalSheetState extends State<_SessionModalSheet>
       children: [
         // Centered friendly subtitle
         const Text(
-          'Strive siap fokus bareng kamu!',
+          'Striv siap fokus bareng kamu!',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.5,

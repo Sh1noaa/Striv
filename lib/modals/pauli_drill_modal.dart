@@ -397,8 +397,8 @@ class _PauliDrillSheetState extends State<_PauliDrillSheet> {
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       date: DateHelper.todayStr(),
       platform: _mode == 'hilang'
-          ? 'Drill Kecermatan Hilang Strive (60 dtk)'
-          : 'Simulasi Pauli Strive (60 dtk)',
+          ? 'Drill Kecermatan Hilang Striv (60 dtk)'
+          : 'Simulasi Pauli Striv (60 dtk)',
       logika: (acc * 0.86).round().clamp(55, 100).toDouble(),
       verbal: (acc * 0.82).round().clamp(55, 100).toDouble(),
       numerik: ((_correct / 32.0) * 100).round().clamp(50, 100).toDouble(),

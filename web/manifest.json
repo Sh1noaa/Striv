@@ -1,11 +1,11 @@
 {
-    "name": "strive",
-    "short_name": "strive",
+    "name": "Striv",
+    "short_name": "Striv",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#221AB2",
+    "theme_color": "#221AB2",
+    "description": "Striv - Road to PTN & Sekolah Kedinasan 2027.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

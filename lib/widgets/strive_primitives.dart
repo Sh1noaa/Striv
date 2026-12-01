@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/strive_theme.dart';
 
 /// Maps semantic Strive icon names to crisp Material rounded vector icons.
@@ -178,11 +180,11 @@ class _StriveButtonState extends State<StriveButton> {
     switch (widget.variant) {
       case StriveButtonVariant.primary:
       case StriveButtonVariant.lime:
-        // Signature Deep Midnight Navy CTA matching reference Images 1 & 2
+        // Signature Deep Royal Indigo CTA harmonizing with active palette
         bg = widget.palette.ctaDark;
-        gradEnd = const Color(0xFF131E3A);
+        gradEnd = Color.lerp(widget.palette.ctaDark, widget.palette.brand600, 0.35)!;
         fg = Colors.white;
-        shadowColor = widget.palette.ctaDark.withValues(alpha: 0.22);
+        shadowColor = widget.palette.brand700.withValues(alpha: 0.24);
         break;
       case StriveButtonVariant.secondary:
         bg = widget.palette.brand500;
@@ -237,6 +239,7 @@ class _StriveButtonState extends State<StriveButton> {
             ? null
             : (_) {
                 setState(() => _pressed = false);
+                HapticFeedback.lightImpact();
                 widget.onPressed?.call();
               },
         onTapCancel: disabled ? null : () => setState(() => _pressed = false),
@@ -258,7 +261,11 @@ class _StriveButtonState extends State<StriveButton> {
                     )
                   : null,
               borderRadius: BorderRadius.circular(radius),
-              border: borderColor != null ? Border.all(color: borderColor, width: 1.2) : null,
+              border: borderColor != null
+                  ? Border.all(color: borderColor, width: 1.2)
+                  : (gradEnd != null
+                      ? Border.all(color: Colors.white.withValues(alpha: 0.14), width: 1)
+                      : null),
               boxShadow: (shadowColor != null && !disabled)
                   ? [
                       BoxShadow(
@@ -325,9 +332,9 @@ class StriveCard extends StatelessWidget {
         border: Border.all(color: borderColor ?? StriveColors.line, width: 1),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.045),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
+            color: const Color(0xFF221AB2).withValues(alpha: 0.048),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -378,6 +385,7 @@ class _StriveOptionCardState extends State<StriveOptionCard> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) {
         setState(() => _pressed = false);
+        HapticFeedback.selectionClick();
         widget.onTap();
       },
       onTapCancel: () => setState(() => _pressed = false),
@@ -679,7 +687,7 @@ class StriveProgressBar extends StatelessWidget {
   }
 }
 
-/// Smooth soft-pill segmented tab switcher.
+/// Smooth sliding-pill segmented tab switcher with haptic feedback.
 class StriveSegmentTabs extends StatelessWidget {
   final List<(String value, String label)> items;
   final String value;
@@ -696,52 +704,82 @@ class StriveSegmentTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeIdx = math.max(0, items.indexWhere((e) => e.$1 == value));
+    final count = math.max(1, items.length);
+    final alignX = count <= 1 ? 0.0 : -1.0 + (2.0 * activeIdx / (count - 1));
+
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: StriveColors.well,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: StriveColors.line.withValues(alpha: 0.7), width: 0.8),
       ),
-      child: Row(
-        children: items.map((it) {
-          final active = it.$1 == value;
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => onChange(it.$1),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+      child: SizedBox(
+        height: 38,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
-                constraints: const BoxConstraints(minHeight: 38),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                decoration: BoxDecoration(
-                  color: active ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(11),
-                  boxShadow: active
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFF1E3A8A).withValues(alpha: 0.06),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Center(
-                  child: Text(
-                    it.$2,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-                      color: active ? StriveColors.ink : StriveColors.inkMuted,
+                alignment: Alignment(alignX, 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1.0 / count,
+                  heightFactor: 1.0,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(11),
+                      boxShadow: [
+                        BoxShadow(
+                          color: palette.brand600.withValues(alpha: 0.08),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-          );
-        }).toList(),
+            Row(
+              children: items.map((it) {
+                final active = it.$1 == value;
+                return Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (!active) {
+                        HapticFeedback.selectionClick();
+                        onChange(it.$1);
+                      }
+                    },
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 180),
+                          style: TextStyle(
+                            fontFamily: StriveTheme.fontFamily,
+                            fontSize: 12.5,
+                            fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                            color: active ? StriveColors.ink : StriveColors.inkMuted,
+                          ),
+                          child: Text(
+                            it.$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -917,6 +955,7 @@ Future<T?> showStriveSheet<T>({
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    barrierColor: const Color(0xFF110E4B).withValues(alpha: 0.34),
     builder: (ctx) {
       final maxH = MediaQuery.of(ctx).size.height * 0.90;
       final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
@@ -924,9 +963,16 @@ Future<T?> showStriveSheet<T>({
         padding: EdgeInsets.only(bottom: bottomInset),
         child: Container(
           constraints: BoxConstraints(maxHeight: maxH),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF110E4B).withValues(alpha: 0.14),
+                blurRadius: 28,
+                offset: const Offset(0, -6),
+              ),
+            ],
           ),
           child: SafeArea(
             top: false,
@@ -993,6 +1039,9 @@ Future<T?> showStriveSheet<T>({
                 const Divider(height: 1, thickness: 1, color: StriveColors.line),
                 Flexible(
                   child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                     child: builder(ctx),
                   ),

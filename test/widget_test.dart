@@ -9,6 +9,7 @@ import 'package:strive/modals/share_card_modal.dart';
 import 'package:strive/modals/target_picker_sheets.dart';
 import 'package:strive/models/strive_models.dart';
 import 'package:strive/screens/onboarding_screen.dart';
+import 'package:strive/services/analytics_engine.dart';
 import 'package:strive/services/samapta_engine.dart';
 import 'package:strive/services/strive_store.dart';
 import 'package:strive/theme/strive_theme.dart';
@@ -27,7 +28,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1600));
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Strive'), findsWidgets);
+      expect(find.text('Striv'), findsWidgets);
       expect(find.text('Masuk'), findsOneWidget);
       expect(find.text('Daftar'), findsOneWidget);
 
@@ -173,13 +174,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final loaded = await tester.runAsync(() async {
-        final u = await StriveDatasets.loadUniversities();
-        final k = await StriveDatasets.loadKedinasan();
-        return (u, k);
-      });
-      final universities = loaded!.$1;
-      final kedinasan = loaded.$2;
+      final universities = await StriveDatasets.loadUniversities();
       final totalPtnMajors = universities.fold<int>(
         0,
         (acc, u) => acc + u.majors.length,
@@ -187,6 +182,7 @@ void main() {
       expect(universities.length, greaterThanOrEqualTo(170));
       expect(totalPtnMajors, greaterThanOrEqualTo(8000));
 
+      final kedinasan = await StriveDatasets.loadKedinasan();
       final totalKedMajors = kedinasan.fold<int>(
         0,
         (acc, k) => acc + k.majors.length,
@@ -230,113 +226,161 @@ void main() {
 
       // Test PTN picker multi-token search & selection
       await tester.tap(find.text('OPEN_PTN'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
       expect(find.textContaining('177 kampus'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'itb informatika');
-      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text('Teknik Informatika (STEI-K)'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
       expect(pickedPtn?.univId, equals('itb'));
 
       // Test Kedinasan picker search & prodi selection
       await tester.tap(find.text('OPEN_KED'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
       expect(find.textContaining('119 instansi'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'stan akuntansi');
-      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text('Akuntansi Sektor Publik'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
       expect(pickedKed?.id, equals('stan-asp'));
     },
   );
 
-  testWidgets('Security hashing, persisted syllabus hits, recommender, 3-mode drills, and Wrapped card work cleanly',
-      (WidgetTester tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(412, 915);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'Security hashing, persisted syllabus hits, recommender, 3-mode drills, and Wrapped card work cleanly',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    // 1. Verify salted SHA-256 local password hashing + persistence across reload
-    final store = StriveStore();
-    await store.init();
-    expect(store.registerGmail(name: 'Sari', email: 'sari@gmail.com', password: 'secret123'), isNull);
-    expect(store.activeAccount!.password.startsWith('sha256:v1:'), isTrue);
-    expect(store.activeAccount!.password, isNot(equals('secret123')));
+      // 1. Verify salted SHA-256 local password hashing + persistence across reload
+      final store = StriveStore();
+      await store.init();
+      expect(
+        store.registerGmail(
+          name: 'Sari',
+          email: 'sari@gmail.com',
+          password: 'secret123',
+        ),
+        isNull,
+      );
+      expect(store.activeAccount!.password.startsWith('sha256:v1:'), isTrue);
+      expect(store.activeAccount!.password, isNot(equals('secret123')));
 
-    store.loadDemo();
-    store.cycleSyllabus('utbk-pu-penalaran-induktif');
-    final savedHits = store.todaySyllabusHits;
-    expect(savedHits, greaterThanOrEqualTo(1));
+      store.loadDemo();
+      store.cycleSyllabus('utbk-pu-penalaran-induktif');
+      final savedHits = store.todaySyllabusHits;
+      expect(savedHits, greaterThanOrEqualTo(1));
 
-    final reloaded = StriveStore();
-    await reloaded.init();
-    expect(reloaded.todaySyllabusHits, equals(savedHits));
+      final reloaded = StriveStore();
+      await reloaded.init();
+      expect(reloaded.todaySyllabusHits, equals(savedHits));
 
-    // Pre-cache assets in real async zone
-    await tester.runAsync(() async {
-      await StriveDatasets.loadUniversities();
-      await StriveDatasets.loadKedinasan();
-    });
+      // Pre-cache assets in real async zone
+      await tester.runAsync(() async {
+        await StriveDatasets.loadUniversities();
+        await StriveDatasets.loadKedinasan();
+      });
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: StriveTheme.build(store.palette),
-        home: Scaffold(
-          body: Builder(
-            builder: (ctx) => Column(
-              children: [
-                ElevatedButton(
-                  onPressed: () => showProdiRecommenderModal(ctx, store),
-                  child: const Text('OPEN_RECO'),
-                ),
-                ElevatedButton(
-                  onPressed: () => showPauliDrillModal(ctx, store),
-                  child: const Text('OPEN_DRILL'),
-                ),
-                ElevatedButton(
-                  onPressed: () => showShareCardModal(ctx, store),
-                  child: const Text('OPEN_SHARE'),
-                ),
-              ],
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: StriveTheme.build(store.palette),
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => Column(
+                children: [
+                  ElevatedButton(
+                    onPressed: () => showProdiRecommenderModal(ctx, store),
+                    child: const Text('OPEN_RECO'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showPauliDrillModal(ctx, store),
+                    child: const Text('OPEN_DRILL'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showShareCardModal(ctx, store),
+                    child: const Text('OPEN_SHARE'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    // 2. Smart 9.179-Prodi Recommender
-    await tester.tap(find.text('OPEN_RECO'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    expect(find.text('Rekomendasi Prodi Otomatis'), findsOneWidget);
-    expect(find.text('Sudah Aman'), findsOneWidget);
-    expect(find.text('Hampir Tembus'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded).first);
-    await tester.pump(const Duration(milliseconds: 350));
+      // 2. Smart 9.179-Prodi Recommender
+      await tester.tap(find.text('OPEN_RECO'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.text('Rekomendasi Prodi Otomatis'), findsOneWidget);
+      expect(find.text('Sudah Aman'), findsOneWidget);
+      expect(find.text('Hampir Tembus'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close_rounded).first);
+      await tester.pump(const Duration(milliseconds: 350));
 
-    // 3. 3-Mode Micro-Drill Hub (Pauli -> Kecermatan -> Hitung Cepat)
-    await tester.tap(find.text('OPEN_DRILL'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    expect(find.text('Micro-Drill 60 Detik'), findsOneWidget);
-    await tester.tap(find.text('Kecermatan'));
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Hitung Cepat'));
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
-    await tester.pump(const Duration(milliseconds: 350));
+      // 3. 3-Mode Micro-Drill Hub (Pauli -> Kecermatan -> Hitung Cepat)
+      await tester.tap(find.text('OPEN_DRILL'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.text('Micro-Drill 60 Detik'), findsOneWidget);
+      await tester.tap(find.text('Kecermatan'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Hitung Cepat'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
+      await tester.pump(const Duration(milliseconds: 350));
 
-    // 4. Share Card Modal -> Rapor Wrapped switcher
-    await tester.tap(find.text('OPEN_SHARE'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    await tester.tap(find.text('Rapor Wrapped'));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Bagikan Rapor Wrapped PNG'), findsOneWidget);
-  });
+      // 4. Share Card Modal -> Rapor Wrapped switcher
+      await tester.tap(find.text('OPEN_SHARE'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.tap(find.text('Rapor Wrapped'));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Bagikan Rapor Wrapped PNG'), findsOneWidget);
+    },
+  );
+
+  test(
+    'TKA subtests use 200-800 scale and UTBK subtests use max 1000 per subtest',
+    () {
+      expect(StriveDatasets.utbkSubtests.length, equals(7));
+      for (final s in StriveDatasets.utbkSubtests) {
+        expect(s.max, equals(1000));
+      }
+
+      const customProfile = UserProfile(
+        name: 'Tester',
+        school: 'SMA 1',
+        gender: 'pria',
+        tracks: ['utbk', 'tka'],
+        tkaType: 'campuran',
+        tkaCustom: ['Bahasa Arab'],
+        tkaTarget: 950,
+        ptn1: PtnTarget(
+          univId: 'ui',
+          univName: 'UI',
+          majorId: 'ui-ik',
+          majorName: 'Ilmu Komputer',
+          targetScore: 760,
+        ),
+        timeCapsule: TimeCapsule(
+          message: 'Semangat',
+          writtenAt: '2026-12-02',
+          unlockDate: '2027-04-21',
+        ),
+        createdAt: '2026-12-02',
+      );
+      final tkaSubs = StriveDatasets.tkaSubtestsFor(customProfile);
+      expect(tkaSubs.length, equals(9));
+      for (final s in tkaSubs) {
+        expect(s.min, equals(200));
+        expect(s.max, equals(800));
+      }
+
+      final targets = AnalyticsEngine.targets(customProfile);
+      expect(targets['utbk'], equals(760));
+      expect(targets['tka'], equals(800));
+    },
+  );
 }

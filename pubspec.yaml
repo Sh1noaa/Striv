@@ -1,5 +1,5 @@
 name: strive
-description: "Strive - Road to PTN & Sekolah Kedinasan 2027"
+description: "Striv - Road to PTN & Sekolah Kedinasan 2027"
 publish_to: 'none'
 version: 2.7.0+27
 
@@ -29,5 +29,19 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/logo_striv.png
     - assets/passinggrade.json
     - assets/kedinasan.json
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

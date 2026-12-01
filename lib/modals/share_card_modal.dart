@@ -12,7 +12,7 @@ import '../widgets/strive_primitives.dart';
 Future<void> showShareCardModal(BuildContext context, StriveStore store) {
   return showStriveSheet<void>(
     context: context,
-    title: 'Kartu Progres Strive',
+    title: 'Kartu Progres Striv',
     subtitle: 'Simpan atau bagikan ringkasan belajarmu',
     builder: (ctx) => _ShareCardContent(store: store),
   );
@@ -57,7 +57,7 @@ class _ShareCardContentState extends State<_ShareCardContent> {
       final file = XFile.fromData(
         bytes,
         mimeType: 'image/png',
-        name: 'strive-progres-$today.png',
+        name: 'striv-progres-$today.png',
       );
 
       final name = widget.store.profile?.name ?? 'Pejuang 2027';
@@ -68,8 +68,8 @@ class _ShareCardContentState extends State<_ShareCardContent> {
         ShareParams(
           files: [file],
           text:
-              'Kartu Progres Strive 2027 milik $name (Lv.${lvl.level} · Streak $streak hari). Fokus. Konsisten. Tembus 2027. #Strive2027',
-          subject: 'Kartu Progres Strive 2027',
+              'Kartu Progres Striv 2027 milik $name (Lv.${lvl.level} · Streak $streak hari). Fokus. Konsisten. Tembus 2027. #Striv2027',
+          subject: 'Kartu Progres Striv 2027',
         ),
       );
       if (mounted) {
@@ -222,7 +222,7 @@ class _ShareCardContentState extends State<_ShareCardContent> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Kartu Progres Strive',
+                              'Kartu Progres Striv',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -410,7 +410,7 @@ class _ShareCardContentState extends State<_ShareCardContent> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Strive 2027',
+                            'Striv 2027',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -646,8 +646,18 @@ class _ShareCardContentState extends State<_ShareCardContent> {
                 ),
               ),
               const SizedBox(width: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: Image.asset(
+                  'assets/logo_striv.png',
+                  width: 18,
+                  height: 18,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 6),
               const Text(
-                'Strive App',
+                'Striv App',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
