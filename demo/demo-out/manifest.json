@@ -1,0 +1,373 @@
+{
+  "generatedAt": "2026-12-01T10:26:13.072Z",
+  "filmedAt": "2026-12-01T09:00:00.000Z",
+  "stage": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 60,
+    "stillScale": 1,
+    "video": {
+      "width": 1080,
+      "height": 1920,
+      "crf": 18,
+      "webmCrf": 32
+    }
+  },
+  "themes": [
+    "light"
+  ],
+  "tours": {
+    "light": "light/full-tour.mp4"
+  },
+  "scenes": [
+    {
+      "scene": "01-welcome-auth",
+      "title": "Masuk Instan & Tema Sky Companion",
+      "blurb": "Layar masuk bersih beranimasi dengan maskot Naga Biru dan akses akun demo 4 bulan.",
+      "ref": null,
+      "assets": {
+        "light": {
+          "stills": [
+            "light/01-welcome-auth-auth-login.png",
+            "light/01-welcome-auth-auth-register.png",
+            "light/01-welcome-auth-home-landed.png"
+          ],
+          "mp4": "light/01-welcome-auth.mp4",
+          "webm": null,
+          "poster": "light/01-welcome-auth.poster.jpg",
+          "seconds": 10.62,
+          "fps": 38,
+          "worstGapMs": 81,
+          "motionSeconds": 3.47,
+          "motionGaps": 129,
+          "gaps": [
+            {
+              "label": "<=17ms (60fps)",
+              "count": 32
+            },
+            {
+              "label": "<=34ms (30fps)",
+              "count": 69
+            },
+            {
+              "label": "<=50ms (20fps)",
+              "count": 22
+            },
+            {
+              "label": "<=100ms (10fps)",
+              "count": 6
+            },
+            {
+              "label": "<=250ms",
+              "count": 0
+            },
+            {
+              "label": "slower",
+              "count": 0
+            }
+          ],
+          "spoken": 0
+        }
+      }
+    },
+    {
+      "scene": "02-home-companion",
+      "title": "Beranda Companion, Misi Harian & Jalur Belajar",
+      "blurb": "Panggung Naga Biru, Target Harian, Target Skor, hingga Jalur Belajar beranimasi.",
+      "ref": null,
+      "assets": {
+        "light": {
+          "stills": [
+            "light/02-home-companion-companion-stage.png",
+            "light/02-home-companion-missions-and-targets.png",
+            "light/02-home-companion-learning-path.png"
+          ],
+          "mp4": "light/02-home-companion.mp4",
+          "webm": null,
+          "poster": "light/02-home-companion.poster.jpg",
+          "seconds": 21.41,
+          "fps": 33.8,
+          "worstGapMs": 201,
+          "motionSeconds": 14.31,
+          "motionGaps": 478,
+          "gaps": [
+            {
+              "label": "<=17ms (60fps)",
+              "count": 123
+            },
+            {
+              "label": "<=34ms (30fps)",
+              "count": 220
+            },
+            {
+              "label": "<=50ms (20fps)",
+              "count": 87
+            },
+            {
+              "label": "<=100ms (10fps)",
+              "count": 41
+            },
+            {
+              "label": "<=250ms",
+              "count": 7
+            },
+            {
+              "label": "slower",
+              "count": 0
+            }
+          ],
+          "spoken": 0
+        }
+      }
+    },
+    {
+      "scene": "03-focus-pomodoro",
+      "title": "Sesi Fokus & Siklus Pomodoro Otomatis",
+      "blurb": "Pilih subtes UTBK atau SKD, atur durasi & istirahat otomatis, lalu mulai timer bercahaya.",
+      "ref": null,
+      "assets": {
+        "light": {
+          "stills": [
+            "light/03-focus-pomodoro-session-setup.png",
+            "light/03-focus-pomodoro-timer-running.png"
+          ],
+          "mp4": "light/03-focus-pomodoro.mp4",
+          "webm": null,
+          "poster": "light/03-focus-pomodoro.poster.jpg",
+          "seconds": 24.81,
+          "fps": 28.1,
+          "worstGapMs": 404,
+          "motionSeconds": 13.58,
+          "motionGaps": 368,
+          "gaps": [
+            {
+              "label": "<=17ms (60fps)",
+              "count": 55
+            },
+            {
+              "label": "<=34ms (30fps)",
+              "count": 149
+            },
+            {
+              "label": "<=50ms (20fps)",
+              "count": 109
+            },
+            {
+              "label": "<=100ms (10fps)",
+              "count": 51
+            },
+            {
+              "label": "<=250ms",
+              "count": 3
+            },
+            {
+              "label": "slower",
+              "count": 1
+            }
+          ],
+          "spoken": 0
+        }
+      }
+    },
+    {
+      "scene": "04-micro-drill",
+      "title": "Micro-Drill 60 Detik: Pauli, Kecermatan & Hitung Cepat",
+      "blurb": "Latihan refleks ala Duolingo untuk pejuang PTN dan Sekolah Kedinasan.",
+      "ref": null,
+      "assets": {
+        "light": {
+          "stills": [
+            "light/04-micro-drill-drill-pauli.png",
+            "light/04-micro-drill-drill-kecermatan.png",
+            "light/04-micro-drill-drill-live.png"
+          ],
+          "mp4": "light/04-micro-drill.mp4",
+          "webm": null,
+          "poster": "light/04-micro-drill.poster.jpg",
+          "seconds": 15.45,
+          "fps": 41.7,
+          "worstGapMs": 63,
+          "motionSeconds": 4.88,
+          "motionGaps": 194,
+          "gaps": [
+            {
+              "label": "<=17ms (60fps)",
+              "count": 80
+            },
+            {
+              "label": "<=34ms (30fps)",
+              "count": 69
+            },
+            {
+              "label": "<=50ms (20fps)",
+              "count": 35
+            },
+            {
+              "label": "<=100ms (10fps)",
+              "count": 10
+            },
+            {
+              "label": "<=250ms",
+              "count": 0
+            },
+            {
+              "label": "slower",
+              "count": 0
+            }
+          ],
+          "spoken": 0
+        }
+      }
+    },
+    {
+      "scene": "05-prodi-recommender",
+      "title": "Rekomendasi Prodi Otomatis (9.179 Prodi & 119 Kedinasan)",
+      "blurb": "Simulasi peluang UTBK dan SKD di 177 kampus dan 119 sekolah kedinasan se-Indonesia.",
+      "ref": null,
+      "assets": {
+        "light": {
+          "stills": [
+            "light/05-prodi-recommender-reco-ptn-safe.png",
+            "light/05-prodi-recommender-reco-ptn-close.png",
+            "light/05-prodi-recommender-reco-kedinasan.png"
+          ],
+          "mp4": "light/05-prodi-recommender.mp4",
+          "webm": null,
+          "poster": "light/05-prodi-recommender.poster.jpg",
+          "seconds": 17.59,
+          "fps": 37,
+          "worstGapMs": 81,
+          "motionSeconds": 8.23,
+          "motionGaps": 292,
+          "gaps": [
+            {
+              "label": "<=17ms (60fps)",
+              "count": 98
+            },
+            {
+              "label": "<=34ms (30fps)",
+              "count": 104
+            },
+            {
+              "label": "<=50ms (20fps)",
+              "count": 63
+            },
+            {
+              "label": "<=100ms (10fps)",
+              "count": 27
+            },
+            {
+              "label": "<=250ms",
+              "count": 0
+            },
+            {
+              "label": "slower",
+              "count": 0
+            }
+          ],
+          "spoken": 0
+        }
+      }
+    },
+    {
+      "scene": "06-analytics-log-wrapped",
+      "title": "Grafik Analitik, Catat Skor, Silabus & Rapor Wrapped",
+      "blurb": "Pantau tren TryOut, Samapta, silabus materi, hingga kartu Rapor Wrapped siap bagikan.",
+      "ref": null,
+      "assets": {
+        "light": {
+          "stills": [
+            "light/06-analytics-log-wrapped-tab-grafik.png",
+            "light/06-analytics-log-wrapped-tab-catat.png",
+            "light/06-analytics-log-wrapped-tab-materi.png",
+            "light/06-analytics-log-wrapped-tab-profil.png",
+            "light/06-analytics-log-wrapped-rapor-wrapped.png"
+          ],
+          "mp4": "light/06-analytics-log-wrapped.mp4",
+          "webm": null,
+          "poster": "light/06-analytics-log-wrapped.poster.jpg",
+          "seconds": 18.36,
+          "fps": 52.1,
+          "worstGapMs": 79,
+          "motionSeconds": 6.69,
+          "motionGaps": 336,
+          "gaps": [
+            {
+              "label": "<=17ms (60fps)",
+              "count": 183
+            },
+            {
+              "label": "<=34ms (30fps)",
+              "count": 117
+            },
+            {
+              "label": "<=50ms (20fps)",
+              "count": 29
+            },
+            {
+              "label": "<=100ms (10fps)",
+              "count": 7
+            },
+            {
+              "label": "<=250ms",
+              "count": 0
+            },
+            {
+              "label": "slower",
+              "count": 0
+            }
+          ],
+          "spoken": 0
+        }
+      }
+    },
+    {
+      "scene": "smoke",
+      "title": "It films",
+      "blurb": "The app, pinned and mocked, with the capture and the clock working.",
+      "ref": null,
+      "assets": {
+        "light": {
+          "stills": [
+            "light/smoke.png"
+          ],
+          "mp4": "light/smoke.mp4",
+          "webm": null,
+          "poster": "light/smoke.poster.jpg",
+          "seconds": 6.22,
+          "fps": 0,
+          "worstGapMs": 0,
+          "motionSeconds": 0,
+          "motionGaps": 0,
+          "gaps": [
+            {
+              "label": "<=17ms (60fps)",
+              "count": 0
+            },
+            {
+              "label": "<=34ms (30fps)",
+              "count": 0
+            },
+            {
+              "label": "<=50ms (20fps)",
+              "count": 0
+            },
+            {
+              "label": "<=100ms (10fps)",
+              "count": 0
+            },
+            {
+              "label": "<=250ms",
+              "count": 0
+            },
+            {
+              "label": "slower",
+              "count": 0
+            }
+          ],
+          "spoken": 0
+        }
+      }
+    }
+  ]
+}

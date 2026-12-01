@@ -1,304 +1,612 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import 'screens/analytics_tab_screen.dart';
-import 'screens/journey_tab_screen.dart';
+import 'modals/shop_modal.dart';
+import 'screens/analytics_tab.dart';
+import 'screens/auth_screen.dart';
+import 'screens/journey_tab.dart';
+import 'screens/log_tab.dart';
 import 'screens/onboarding_screen.dart';
-import 'screens/profile_shop_tab_screen.dart';
-import 'screens/syllabus_vault_tab_screen.dart';
-import 'screens/tryout_samapta_tab_screen.dart';
-import 'screens/workout_timer_sheet.dart';
-import 'services/storage_service.dart';
-import 'widgets/strive_theme.dart';
+import 'screens/profile_tab.dart';
+import 'screens/syllabus_tab.dart';
+import 'services/notification_service.dart';
+import 'services/strive_store.dart';
+import 'theme/strive_theme.dart';
+import 'widgets/curved_bottom_nav.dart';
+import 'widgets/splash_loader.dart';
+import 'widgets/top_hud.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final storage = StorageService();
-  await storage.init();
-
+  if (!kIsWeb) {
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+  }
   runApp(
-    ChangeNotifierProvider<StorageService>.value(
-      value: storage,
-      child: const StriveApp(),
-    ),
+    kIsWeb
+        ? const _WebMobilePreviewHost(child: StriveApp())
+        : const StriveApp(),
   );
 }
 
-class StriveApp extends StatelessWidget {
+class StriveApp extends StatefulWidget {
   const StriveApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final storage = context.watch<StorageService>();
+  State<StriveApp> createState() => _StriveAppState();
+}
 
-    return MaterialApp(
-      title: 'Strive - Road to UTBK, TKA & Sekolah Kedinasan 2027',
-      debugShowCheckedModeBanner: false,
-      theme: StriveTheme.lightTheme(),
-      darkTheme: StriveTheme.darkTheme(),
-      themeMode: storage.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      home: storage.profile == null
-          ? const OnboardingScreen()
-          : const StriveMainShell(),
+class _StriveAppState extends State<StriveApp> {
+  final StriveStore _store = StriveStore();
+
+  bool _splashVisible = true;
+  bool _splashAnimDone = false;
+  int _splashNonce = 0;
+  String _splashLabel = 'Menyiapkan Strive...';
+  Duration _splashDuration = const Duration(milliseconds: 950);
+
+  String? _toastText;
+  Timer? _toastTimer;
+
+  String? _lastAccountId;
+  bool _lastHasProfile = false;
+  bool _bootstrapped = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _store.addListener(_onStoreChanged);
+    _initStore();
+  }
+
+  Future<void> _initStore() async {
+    NotificationService.instance.init();
+    await _store.init();
+    _lastAccountId = _store.activeAccount?.id;
+    _lastHasProfile = _store.profile != null;
+    _bootstrapped = true;
+    if (mounted) {
+      setState(() {
+        if (_splashAnimDone) {
+          _splashVisible = false;
+        }
+      });
+    }
+  }
+
+  void _onStoreChanged() {
+    final toast = _store.consumeToast();
+    if (toast != null && toast.isNotEmpty && mounted) {
+      _toastTimer?.cancel();
+      setState(() => _toastText = toast);
+      _toastTimer = Timer(const Duration(milliseconds: 2400), () {
+        if (mounted) setState(() => _toastText = null);
+      });
+    }
+
+    if (!_bootstrapped) return;
+
+    final curAccId = _store.activeAccount?.id;
+    final curHasProfile = _store.profile != null;
+
+    if (curAccId != _lastAccountId || curHasProfile != _lastHasProfile) {
+      String? transitionLabel;
+      if (_lastAccountId == null && curAccId != null) {
+        transitionLabel = curHasProfile
+            ? 'Memuat progres...'
+            : 'Menyiapkan profil...';
+      } else if (_lastAccountId != null && curAccId == null) {
+        transitionLabel = 'Keluar dari akun...';
+      } else if (!_lastHasProfile && curHasProfile) {
+        transitionLabel = 'Membuka Strive 2027...';
+      }
+
+      _lastAccountId = curAccId;
+      _lastHasProfile = curHasProfile;
+
+      if (transitionLabel != null && mounted) {
+        final nextLabel = transitionLabel;
+        setState(() {
+          _splashNonce++;
+          _splashLabel = nextLabel;
+          _splashDuration = const Duration(milliseconds: 800);
+          _splashAnimDone = false;
+          _splashVisible = true;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _toastTimer?.cancel();
+    _store.removeListener(_onStoreChanged);
+    _store.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<StriveStore>.value(
+      value: _store,
+      child: Consumer<StriveStore>(
+        builder: (context, store, _) {
+          final palette = store.palette;
+
+          Widget screen;
+          if (!store.initialized) {
+            screen = const ColoredBox(
+              key: ValueKey('init'),
+              color: Colors.white,
+            );
+          } else if (store.activeAccount == null) {
+            screen = AuthScreen(key: const ValueKey('auth'), store: store);
+          } else if (store.profile == null) {
+            screen = OnboardingScreen(
+              key: const ValueKey('onboarding'),
+              store: store,
+            );
+          } else {
+            screen = StriveMainShell(
+              key: const ValueKey('shell'),
+              store: store,
+            );
+          }
+
+          return MaterialApp(
+            title: 'Strive 2027',
+            debugShowCheckedModeBanner: false,
+            theme: StriveTheme.build(palette),
+            home: Stack(
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 340),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(
+                        begin: 0.97,
+                        end: 1.0,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: screen,
+                ),
+                Positioned(
+                  top: 62,
+                  left: 20,
+                  right: 20,
+                  child: IgnorePointer(
+                    child: SafeArea(
+                      bottom: false,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, -0.25),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: (_toastText != null && !_splashVisible)
+                            ? Center(
+                                key: ValueKey(_toastText),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 11,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: palette.ctaDark,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        width: 1,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: palette.ctaDark.withValues(
+                                            alpha: 0.24,
+                                          ),
+                                          blurRadius: 16,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle_rounded,
+                                          color: palette.accent,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            _toastText!,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(key: ValueKey('no-toast')),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_splashVisible)
+                  Positioned.fill(
+                    child: SplashLoader(
+                      key: ValueKey(_splashNonce),
+                      palette: palette,
+                      label: _splashLabel,
+                      duration: _splashDuration,
+                      onDone: () {
+                        if (!mounted) return;
+                        setState(() {
+                          _splashAnimDone = true;
+                          if (store.initialized) {
+                            _splashVisible = false;
+                          }
+                        });
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
 
 class StriveMainShell extends StatefulWidget {
-  const StriveMainShell({super.key});
+  final StriveStore store;
+
+  const StriveMainShell({super.key, required this.store});
 
   @override
   State<StriveMainShell> createState() => _StriveMainShellState();
 }
 
-class _StriveMainShellState extends State<StriveMainShell> {
-  int _currentTab = 0;
+class _StriveMainShellState extends State<StriveMainShell>
+    with SingleTickerProviderStateMixin {
+  int _activeTab = 0;
+  String? _logSubTab;
+  DateTime? _lastBackPressAt;
+  late final AnimationController _tabAnimCtrl;
+  late final Animation<double> _tabFade;
+  late final Animation<Offset> _tabSlide;
 
-  void _openWorkoutSheet({int initialTab = 0}) {
-    HapticFeedback.mediumImpact();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => WorkoutTimerSheet(initialTabIndex: initialTab),
+  @override
+  void initState() {
+    super.initState();
+    _tabAnimCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+      value: 1.0,
     );
+    final curved = CurvedAnimation(
+      parent: _tabAnimCtrl,
+      curve: Curves.easeOutCubic,
+    );
+    _tabFade = Tween<double>(begin: 0.0, end: 1.0).animate(curved);
+    _tabSlide = Tween<Offset>(
+      begin: const Offset(0, 0.018),
+      end: Offset.zero,
+    ).animate(curved);
+  }
+
+  @override
+  void dispose() {
+    _tabAnimCtrl.dispose();
+    super.dispose();
+  }
+
+  void _navigateTab(int index, {String? logSubTab}) {
+    final next = index.clamp(0, kStriveNavTabs.length - 1);
+    final changed = next != _activeTab;
+    setState(() {
+      _activeTab = next;
+      if (logSubTab != null) {
+        _logSubTab = logSubTab;
+      }
+    });
+    if (changed) {
+      _tabAnimCtrl.forward(from: 0.0);
+    }
+  }
+
+  void _handleSystemBack() {
+    if (_activeTab != 0) {
+      _navigateTab(0);
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBackPressAt != null &&
+        now.difference(_lastBackPressAt!) <
+            const Duration(milliseconds: 2200)) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBackPressAt = now;
+    widget.store.emitToast('Tekan kembali sekali lagi untuk keluar.');
   }
 
   @override
   Widget build(BuildContext context) {
-    final storage = context.watch<StorageService>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final store = widget.store;
+    final palette = store.palette;
 
-    final pages = [
-      JourneyTabScreen(
-        onOpenTimer: () => _openWorkoutSheet(initialTab: 0),
-        onSwitchTab: (idx) => setState(() => _currentTab = idx),
-      ),
-      const AnalyticsTabScreen(),
-      const TryoutSamaptaTabScreen(),
-      const SyllabusVaultTabScreen(),
-      const ProfileShopTabScreen(),
+    final tabs = <Widget>[
+      JourneyTab(store: store, onNavigateTab: _navigateTab),
+      AnalyticsTab(store: store, onNavigateTab: _navigateTab),
+      LogTab(store: store, initialSubTab: _logSubTab),
+      SyllabusTab(store: store),
+      ProfileTab(store: store),
     ];
 
-    return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(62),
-        child: Container(
-          decoration: BoxDecoration(
-            color:
-                isDark ? StriveColors.darkSurface : StriveColors.lightSurface,
-            border: Border(
-              bottom: BorderSide(
-                color: StriveColors.border(context),
-                width: 2,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleSystemBack();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
+        child: Scaffold(
+          backgroundColor: StriveColors.bg,
+          body: Column(
+            children: [
+              TopHud(
+                store: store,
+                onOpenShop: () => showShopModal(context, store),
+                onOpenProfile: () => _navigateTab(4),
               ),
-            ),
+              Expanded(
+                child: ColoredBox(
+                  color: StriveColors.bg,
+                  child: FadeTransition(
+                    opacity: _tabFade,
+                    child: SlideTransition(
+                      position: _tabSlide,
+                      child: IndexedStack(
+                        index: _activeTab,
+                        children: List.generate(tabs.length, (i) {
+                          final active = i == _activeTab;
+                          return TickerMode(
+                            enabled: active,
+                            child: ColoredBox(
+                              color: StriveColors.bg,
+                              child: tabs[i],
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Row(
-                children: [
-                  // Track Filter Pill ('Semua', 'UTBK & TKA', 'Kedinasan')
-                  PopupMenuButton<String>(
-                    initialValue: storage.activeTrackFilter,
-                    onSelected: (val) => storage.setTrackFilter(val),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: 'Semua',
-                        child: Text('🎯 Semua Track (Hybrid)'),
+          bottomNavigationBar: CurvedBottomNav(
+            activeIndex: _activeTab,
+            onChange: (idx) => _navigateTab(idx),
+            palette: palette,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sleek phone-bezel preview wrapper active ONLY on Flutter Web (`kIsWeb`)
+/// so the mobile app renders at authentic phone dimensions in Chrome/Edge.
+class _WebMobilePreviewHost extends StatefulWidget {
+  final Widget child;
+  const _WebMobilePreviewHost({required this.child});
+
+  @override
+  State<_WebMobilePreviewHost> createState() => _WebMobilePreviewHostState();
+}
+
+class _WebMobilePreviewHostState extends State<_WebMobilePreviewHost> {
+  int _presetIdx = 0;
+
+  static const List<({String name, double w, double h})> _presets = [
+    (name: 'Android (412x915)', w: 412, h: 915),
+    (name: 'iPhone (393x852)', w: 393, h: 852),
+    (name: 'Compact (360x800)', w: 360, h: 800),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final preset = _presets[_presetIdx];
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isPortraitCapture =
+              constraints.maxHeight > constraints.maxWidth &&
+              constraints.maxWidth > 0;
+          if (isPortraitCapture) {
+            // Edge-to-edge 9:16 mobile canvas scaled cleanly to full 1080x1920 portrait
+            const double logicalW = 405;
+            final double logicalH =
+                logicalW * (constraints.maxHeight / constraints.maxWidth);
+            return ColoredBox(
+              color: StriveColors.bg,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: logicalW,
+                  height: logicalH,
+                  child: MediaQuery(
+                    data: MediaQueryData(
+                      size: Size(logicalW, logicalH),
+                      devicePixelRatio: constraints.maxWidth / logicalW,
+                      padding: const EdgeInsets.only(top: 14, bottom: 10),
+                      viewPadding: const EdgeInsets.only(top: 14, bottom: 10),
+                    ),
+                    child: widget.child,
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return ColoredBox(
+            color: const Color(0xFFEAF1FB),
+            child: Stack(
+              children: [
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 20,
+                        horizontal: 16,
                       ),
-                      PopupMenuItem(
-                        value: 'UTBK & TKA',
-                        child: Text('🎓 UTBK-SNBT & TKA'),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0B1226),
+                          borderRadius: BorderRadius.circular(46),
+                          border: Border.all(
+                            color: const Color(0xFF263352),
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF0B1226)
+                                  .withValues(alpha: 0.25),
+                              blurRadius: 42,
+                              offset: const Offset(0, 18),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(36),
+                          child: SizedBox(
+                            width: preset.w,
+                            height: preset.h,
+                            child: MediaQuery(
+                              data: MediaQueryData(
+                                size: Size(preset.w, preset.h),
+                                devicePixelRatio: 2.0,
+                                padding: const EdgeInsets.only(
+                                  top: 28,
+                                  bottom: 16,
+                                ),
+                                viewPadding: const EdgeInsets.only(
+                                  top: 28,
+                                  bottom: 16,
+                                ),
+                              ),
+                              child: widget.child,
+                            ),
+                          ),
+                        ),
                       ),
-                      PopupMenuItem(
-                        value: 'Kedinasan',
-                        child: Text('🛡️ Sekolah Kedinasan'),
-                      ),
-                    ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 14,
+                  right: 16,
+                  child: Material(
+                    color: Colors.transparent,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: StriveColors.emerald.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: StriveColors.emerald.withValues(alpha: 0.6),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.tune_rounded,
-                            size: 15,
-                            color: StriveColors.emerald,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            storage.activeTrackFilter,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
-                              color: StriveColors.emerald,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.arrow_drop_down_rounded,
-                            size: 16,
-                            color: StriveColors.emerald,
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0xFFDCE5F2)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0F172A)
+                                .withValues(alpha: 0.08),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(_presets.length, (i) {
+                          final active = i == _presetIdx;
+                          return GestureDetector(
+                            onTap: () => setState(() => _presetIdx = i),
+                            child: Container(
+                              margin: EdgeInsets.only(
+                                right: i == _presets.length - 1 ? 0 : 6,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? const Color(0xFF0B1226)
+                                    : const Color(0xFFF3F6FB),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                _presets[i].name,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: active
+                                      ? Colors.white
+                                      : const Color(0xFF475569),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
                     ),
                   ),
-                  const Spacer(),
-
-                  // Streak Flame Count
-                  _hudPill(
-                    icon: Icons.local_fire_department_rounded,
-                    label: '${storage.streakCount}',
-                    color: StriveColors.amber,
-                    onTap: () => _openWorkoutSheet(initialTab: 0),
-                  ),
-                  const SizedBox(width: 6),
-
-                  // Coin Balance
-                  _hudPill(
-                    icon: Icons.monetization_on_rounded,
-                    label: '${storage.coins}',
-                    color: const Color(0xFFEAB308),
-                    onTap: () => setState(() => _currentTab = 4),
-                  ),
-                  const SizedBox(width: 6),
-
-                  // EXP Level Badge
-                  _hudPill(
-                    icon: Icons.bolt_rounded,
-                    label: 'LV.${storage.level}',
-                    color: StriveColors.indigo,
-                    onTap: () => setState(() => _currentTab = 4),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-        ),
-      ),
-      body: IndexedStack(
-        index: _currentTab,
-        children: pages,
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: StriveColors.emerald,
-        foregroundColor: Colors.white,
-        elevation: 6,
-        onPressed: () => _openWorkoutSheet(
-          initialTab: _currentTab == 2 ? 1 : 0,
-        ),
-        icon: const Icon(Icons.timer_rounded),
-        label: const Text(
-          'Mulai Latihan Hari Ini',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
-        ),
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: StriveColors.border(context),
-              width: 2,
-            ),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _currentTab,
-          height: 68,
-          backgroundColor:
-              isDark ? StriveColors.darkSurface : StriveColors.lightSurface,
-          indicatorColor: StriveColors.emerald.withValues(alpha: 0.22),
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (idx) {
-            HapticFeedback.selectionClick();
-            setState(() => _currentTab = idx);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.route_outlined),
-              selectedIcon:
-                  Icon(Icons.route_rounded, color: StriveColors.emerald),
-              label: 'Journey',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon:
-                  Icon(Icons.insights_rounded, color: StriveColors.emerald),
-              label: 'Cartesian',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.military_tech_outlined),
-              selectedIcon: Icon(
-                Icons.military_tech_rounded,
-                color: StriveColors.emerald,
-              ),
-              label: 'TO & Fisik',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.checklist_rtl_outlined),
-              selectedIcon: Icon(
-                Icons.checklist_rtl_rounded,
-                color: StriveColors.emerald,
-              ),
-              label: 'Silabus',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon:
-                  Icon(Icons.storefront_rounded, color: StriveColors.emerald),
-              label: 'Shop & Profil',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _hudPill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.5)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
